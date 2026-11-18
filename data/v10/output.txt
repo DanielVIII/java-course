@@ -1,0 +1,5 @@
+level
+radar
+шалаш
+казак
+madam
