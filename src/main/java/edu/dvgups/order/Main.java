@@ -3,13 +3,15 @@ package edu.dvgups.order;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class Main {
-
     public static void main(String[] args) throws IOException {
         List<String> lines = Files.readAllLines(Path.of("src/main/resources/rooms.txt"));
         List<Room> rooms = new ArrayList<>();
@@ -26,35 +28,24 @@ public class Main {
             }
         }
 
-        // Группировка по типу
-        Map<String, List<Room>> map = new HashMap<>();
-        for (Room r : rooms) {
-            map.computeIfAbsent(r.getType(), k -> new ArrayList<>()).add(r);
-        }
+        RoomService service = new RoomService();
+
         System.out.println("--- Группировка по типам ---");
+        Map<String, List<Room>> map = service.groupByType(rooms);
         map.forEach((k, v) -> System.out.println(k + ": " + v));
 
-        // Множество этажей
-        Set<Integer> floors = new HashSet<>();
-        for (Room r : rooms) {
-            floors.add(r.getFloor());
-        }
+        Set<Integer> floors = service.getUniqueFloors(rooms);
         System.out.println("\nВсего комнат: " + rooms.size());
         System.out.println("Уникальные этажи (" + floors.size() + "): " + floors);
 
-        // Сортировка топ-3 по возрастанию цены
-        rooms.sort(Comparator.comparingDouble(Room::getPrice));
         System.out.println("\n--- Топ-3 дешевых ---");
-        for (int i = 0; i < Math.min(3, rooms.size()); i++) {
-            System.out.println(rooms.get(i));
-        }
+        List<Room> top3 = service.getTop3Cheapest(rooms);
+        top3.forEach(System.out::println);
 
-        // Функциональные интерфейсы
         Predicate<Room> predicate = r -> r.getPrice() > 6000;
         System.out.println("\n--- Дороже 6000 ---");
-        for (Room r : rooms) {
-            if (predicate.test(r)) System.out.println(r);
-        }
+        List<Room> expensive = service.filterRooms(rooms, predicate);
+        expensive.forEach(System.out::println);
 
         Function<Room, String> function = r -> "Отчет: " + r.getNum() + " | Цена: " + r.getPrice();
         Consumer<String> consumer = System.out::println;
@@ -64,21 +55,10 @@ public class Main {
         }
 
         Calculation<Room> calc = Room::getPrice;
-        double sumAll = sum(rooms, calc);
+        double sumAll = service.sum(rooms, calc);
         System.out.println("\nСумма всех цен: " + sumAll);
 
-        List<Room> expensive = new ArrayList<>();
-        for (Room r : rooms) {
-            if (predicate.test(r)) expensive.add(r);
-        }
-        System.out.println("Сумма дорогих (>6000): " + sum(expensive, calc));
-    }
-
-    public static <T> double sum(List<T> list, Calculation<T> calc) {
-        double total = 0;
-        for (T item : list) {
-            total += calc.calculate(item);
-        }
-        return total;
+        double sumExpensive = service.sum(expensive, calc);
+        System.out.println("Сумма дорогих (>6000): " + sumExpensive);
     }
 }
