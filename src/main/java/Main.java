@@ -1,119 +1,83 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class Main {
-
-    public static class Room {
-
-        String num;
-        String type;
-        int price;
-
-        public Room(String num, String type, int price) {
-            this.num = num;
-            this.type = type;
-            this.price = price;
-        }
-
-        public String getNum() {
-            return num;
-        }
-
-        public String getType() {
-            return type;
-        }
-
-        public int getPrice() {
-            return price;
-        }
-
-        @Override
-        public String toString() {
-            return "Номер " + num + " (тип: " + type + ", цена: " + price + ")";
-        }
-    }
-
-    public static Optional<Room> findBest(List<Room> rooms) {
-        return rooms.stream().min(Comparator.comparingInt(Room::getPrice));
-    }
-
     public static void main(String[] args) {
-        List<Room> rooms = Arrays.asList(
-                new Room("101", "Стандарт", 3500),
-                new Room("102", "Стандарт", 4000),
-                new Room("201", "Люкс", 8000),
-                new Room("202", "Люкс", 9500),
-                new Room("103", "Стандарт", 4800),
-                new Room("203", "Апартаменты", 12000),
-                new Room("204", "Апартаменты", 15000),
-                new Room("301", "Люкс", 7000),
-                new Room("104", "Стандарт", 4999),
-                new Room("302", "Люкс", 8500)
-        );
+        Path filePath = Path.of("rooms.txt");
+        List<Room> rooms;
 
-        System.out.println("--- Номера дешевле 5000 (Filter + Map + Sort) ---");
-        rooms.stream()
-             .filter(r -> r.getPrice() < 5000)
-             .map(Room::getNum)
-             .sorted()
-             .forEach(System.out::println);
+        try (Stream<String> lines = Files.lines(filePath)) {
+            rooms = lines
+                    .filter(line -> !line.isBlank())
+                    .map(line -> {
+                        String[] parts = line.split(";");
+                        return new Room(parts[0].trim(), parts[1].trim(), Integer.parseInt(parts[2].trim()));
+                    })
+                    .collect(Collectors.toList());
+            System.out.println("Прочитано из файла: " + rooms.size() + " записей.\n");
+        } catch (IOException e) {
+            System.err.println("Ошибка чтения файла: " + e.getMessage());
+            return;
+        }
 
-        double avg = rooms.stream().mapToInt(Room::getPrice).average().orElse(0);
-        System.out.printf("Средняя цена (Average): %.2f%n", avg);
+        RoomStatsCalculator calc = new RoomStatsCalculator();
 
-        boolean hasExpensive = rooms.stream().anyMatch(r -> r.getPrice() > 10000);
-        boolean allCheap = rooms.stream().allMatch(r -> r.getPrice() < 20000);
-        System.out.println("Есть номера дороже 10000 (anyMatch): " + hasExpensive);
-        System.out.println("Все номера дешевле 20000 (allMatch): " + allCheap);
+        System.out.println("Номера дешевле 5000:");
+        calc.getCheapRoomNumbers(rooms, 5000).forEach(System.out::println);
 
-        Map<String, List<Room>> byType =
-                rooms.stream().collect(Collectors.groupingBy(Room::getType));
-        System.out.println("\n--- Группировка по типу (groupingBy) ---");
-        byType.forEach((type, list) -> System.out.println(type + ": " + list));
+        System.out.printf("Средняя цена: %.2f%n", calc.getAveragePrice(rooms));
 
-        System.out.println("\n--- Optional (результат поиска) ---");
-        Optional<Room> best = findBest(rooms);
+        System.out.println("Есть номера дороже 10000: " + calc.hasExpensiveRoom(rooms, 10000));
+        System.out.println("Все номера дешевле 20000: " + calc.allRoomsCheaperThan(rooms, 20000));
 
-        String bestStr =
-                best.map(r -> "Лучший вариант (map+orElse): " + r.getNum() + " за " + r.getPrice())
-                    .orElse("Нет данных");
+        Map<String, List<Room>> byType = calc.groupByType(rooms);
+        System.out.println("\nГруппировка по типу:");
+        byType.forEach((type, list) -> {
+            System.out.println("  " + type + ":");
+            for (Room r : list) {
+                System.out.println("    " + r);
+            }
+        });
+
+        System.out.println("\nOptional (результат поиска):");
+        Optional<Room> best = calc.findBest(rooms);
+
+        String bestStr = best.map(r -> "Лучший вариант: " + r.getNum() + " за " + r.getPrice()).orElse("Нет данных");
         System.out.println(bestStr);
 
         try {
-            Room bestObj = findBest(rooms).orElseThrow(() -> new NoSuchElementException(
-                    "Нет данных для выбора лучшего объекта"));
-            System.out.println("Получение объекта (orElseThrow): " + bestObj);
+            Room bestObj = calc.findBest(rooms).orElseThrow(() -> new NoSuchElementException("Нет данных для выбора лучшего объекта"));
+            System.out.println("Получение объекта: " + bestObj);
         } catch (NoSuchElementException e) {
             System.out.println("Ошибка: " + e.getMessage());
         }
 
         List<Room> emptyRooms = List.of();
-        String emptyStr = findBest(emptyRooms).map(r -> "Лучший вариант: " + r.getNum())
-                                              .orElse("Нет данных (orElse на пустом списке)");
+        String emptyStr = calc.findBest(emptyRooms).map(r -> "Лучший вариант: " + r.getNum()).orElse("Нет данных (пустой список)");
         System.out.println(emptyStr);
 
         try {
-            findBest(emptyRooms).orElseThrow(() -> new NoSuchElementException(
-                    "Нет данных для выбора лучшего объекта"));
+            calc.findBest(emptyRooms).orElseThrow(() -> new NoSuchElementException("Нет данных для выбора лучшего объекта"));
         } catch (NoSuchElementException e) {
-            System.out.println("Исключение (orElseThrow на пустом списке): " + e.getClass()
-                                                                                .getSimpleName());
+            System.out.println("Исключение: " + e.getClass().getSimpleName());
             System.out.println("Текст исключения: " + e.getMessage());
         }
 
-        System.out.println("\n--- java.time ---");
+        System.out.println("\njava.time:");
         LocalDate in = LocalDate.of(2026, 5, 10);
         LocalDate out = LocalDate.of(2026, 5, 15);
         long nights = ChronoUnit.DAYS.between(in, out);
-        System.out.println("Дата заезда (check-in): " + in);
-        System.out.println("Дата выезда (check-out): " + out);
+        System.out.println("Дата заезда: " + in);
+        System.out.println("Дата выезда: " + out);
         System.out.println("Количество ночей: " + nights);
     }
 }
