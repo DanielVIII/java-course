@@ -1,0 +1,8 @@
+level
+java
+radar
+hello
+шалаш
+казак
+world
+madam
