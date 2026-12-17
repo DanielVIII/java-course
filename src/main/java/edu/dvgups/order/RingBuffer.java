@@ -13,7 +13,6 @@ public class RingBuffer<T> {
 
     public void put(T item) {
         if (size == buffer.length) {
-            // Если буфер полон, перезаписываем самый старый элемент
             head = (head + 1) % buffer.length;
             size--;
         }
