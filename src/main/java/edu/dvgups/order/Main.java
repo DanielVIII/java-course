@@ -7,7 +7,6 @@ public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         System.out.println("Добро пожаловать в систему посылок!");
-        // Вот здесь добавили перевод команд
         System.out.println(
                 "Доступные команды: send (отправить), parseTrack (распознать трек), exit (выход), debug (отладка)");
 
@@ -60,7 +59,7 @@ public class Main {
                     System.out.println("Ошибка: " + e.getMessage());
                 }
             } else {
-                // И здесь тоже добавили перевод
+
                 System.out.println(
                         "Неизвестная команда. Доступно: send (отправить), parseTrack (распознать), exit (выход)");
             }
