@@ -1,12 +1,11 @@
 package edu.dvgups.order;
 
 public abstract class Order {
-
     private final String id;
-    private final double basePrice;
+    private final long basePrice; // long
     private final int quantity;
 
-    protected Order(String id, double basePrice, int quantity) {
+    protected Order(String id, long basePrice, int quantity) {
         if (basePrice < 0 || quantity <= 0) {
             throw new IllegalArgumentException("basePrice >= 0 and quantity > 0 required");
         }
@@ -15,29 +14,16 @@ public abstract class Order {
         this.quantity = quantity;
     }
 
-    public String getId() {
-        return id;
-    }
+    public String getId() { return id; }
+    public long getBasePrice() { return basePrice; } // long
+    public int getQuantity() { return quantity; }
 
-    public double getBasePrice() {
-        return basePrice;
-    }
-
-    public int getQuantity() {
-        return quantity;
-    }
-
-    public abstract double total();
+    public abstract long total(); // long
 
     @Override
     public String toString() {
-        return String.format(
-                "%s[Номер=%s, База=%.2f, Кол-во=%d, Итого=%.2f]",
-                getClass().getSimpleName(),
-                id,
-                basePrice,
-                quantity,
-                total()
-        );
+        // Обрати внимание: %d для целых чисел
+        return String.format("%s[Номер=%s, База=%d, Кол-во=%d, Итого=%d]",
+                getClass().getSimpleName(), id, basePrice, quantity, total());
     }
 }

@@ -4,15 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class OrderService {
-
     private final Order[] orders;
 
     public OrderService(Order[] orders) {
         this.orders = orders.clone();
     }
 
-    public double sumBy(Calculation calc) {
-        double sum = 0.0;
+    public long sumBy(Calculation calc) { // long
+        long sum = 0L;
         for (Order o : orders) {
             sum += calc.calculate(o);
         }
@@ -34,14 +33,10 @@ public class OrderService {
         for (Order o : orders) {
             System.out.println(o);
             if (o instanceof Payable p) {
-                System.out.printf("   К оплате: %.2f, Оплачено: %b%n", p.amountToPay(), p.isPaid());
+                System.out.printf("   К оплате: %d, Оплачено: %b%n", p.amountToPay(), p.isPaid());
             }
             if (o instanceof Shippable s) {
-                System.out.printf(
-                        "   Доставка: %.2f, Дней: %d%n",
-                        s.shippingCost(),
-                        s.deliveryDays()
-                );
+                System.out.printf("   Доставка: %d, Дней: %d%n", s.shippingCost(), s.deliveryDays());
             }
         }
         System.out.println("========================");
@@ -49,15 +44,9 @@ public class OrderService {
 
     public void printPolymorphicReport() {
         for (Order o : orders) {
-            double payable = (o instanceof Payable p) ? p.amountToPay() : 0.0;
-            double ship = (o instanceof Shippable s) ? s.shippingCost() : 0.0;
-            System.out.printf(
-                    "%s: Итого=%.2f, К оплате=%.2f, Доставка=%.2f%n",
-                    o.getId(),
-                    o.total(),
-                    payable,
-                    ship
-            );
+            long payable = (o instanceof Payable p) ? p.amountToPay() : 0L;
+            long ship = (o instanceof Shippable s) ? s.shippingCost() : 0L;
+            System.out.printf("%s: Итого=%d, К оплате=%d, Доставка=%d%n", o.getId(), o.total(), payable, ship);
         }
     }
 }

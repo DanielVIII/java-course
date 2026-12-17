@@ -1,8 +1,6 @@
 package edu.dvgups.order;
 
 public interface Shippable {
-
-    double shippingCost();
-
+    long shippingCost(); //
     int deliveryDays();
 }

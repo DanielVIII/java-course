@@ -1,31 +1,25 @@
 package edu.dvgups.order;
 
 public class Preorder extends Order implements Payable, Shippable {
+    private static final long SHIPPING = 500L;
 
-    private static final double PREPAY_RATE = 0.30;
-    private static final double SHIPPING = 500.0;
-
-    public Preorder(String id, double basePrice, int quantity) {
+    public Preorder(String id, long basePrice, int quantity) {
         super(id, basePrice, quantity);
     }
 
     @Override
-    public double total() {
-        return getBasePrice() * getQuantity() + SHIPPING;
+    public long total() {
+        return (getBasePrice() * getQuantity()) + SHIPPING;
     }
 
     @Override
-    public double amountToPay() {
-        return total() * PREPAY_RATE;
+    public long amountToPay() {
+        return total() * 30 / 100; // Предоплата 30%
     }
 
     @Override
-    public double shippingCost() {
-        return SHIPPING;
-    }
+    public long shippingCost() { return SHIPPING; }
 
     @Override
-    public int deliveryDays() {
-        return 14;
-    }
+    public int deliveryDays() { return 14; }
 }
