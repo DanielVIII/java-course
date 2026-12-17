@@ -1,18 +1,19 @@
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 public class Task3 {
-    public static void run() throws Exception {
+    public static void run() {
         int N = 100_000;
         int S = 5;
         int poolSize = 5;
-        ExecutorService executor = Executors.newFixedThreadPool(poolSize);
-        List<Future<Integer>> futures = new ArrayList<>();
 
-        int segmentSize = N / S;
+        try (ExecutorService executor = Executors.newFixedThreadPool(poolSize)) {
+            List<Future<Integer>> futures = new ArrayList<>();
+            int segmentSize = N / S;
 
-        try {
             for (int i = 0; i < S; i++) {
                 int start = i * segmentSize + 1;
                 int end = (i == S - 1) ? N : (i + 1) * segmentSize;
@@ -33,11 +34,8 @@ public class Task3 {
             System.out.println("Однопоточный эталон: " + singleThreadResult + " простых чисел.");
             System.out.println("Совпадает: " + (totalPrimes == singleThreadResult));
 
-        } finally {
-            executor.shutdown();
-            if (!executor.awaitTermination(10, TimeUnit.SECONDS)) {
-                executor.shutdownNow();
-            }
+        } catch (Exception e) {
+            System.err.println("Ошибка при выполнении расчета: " + e.getMessage());
         }
     }
 
@@ -51,7 +49,7 @@ public class Task3 {
         return true;
     }
 
-    static class PrimeCounter implements Callable<Integer> {
+    static class PrimeCounter implements java.util.concurrent.Callable<Integer> {
         private final int start;
         private final int end;
 
