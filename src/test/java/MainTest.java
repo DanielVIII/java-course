@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -15,24 +14,27 @@ class MainTest {
 
     @Test
     void palindromeDetection() {
-        assertTrue(Main.isPalindrome("level"));
-        assertTrue(Main.isPalindrome("Level"));
-        assertTrue(Main.isPalindrome("radar"));
-        assertFalse(Main.isPalindrome("java"));
-        assertFalse(Main.isPalindrome("two words"));
-        assertFalse(Main.isPalindrome(""));
-        assertFalse(Main.isPalindrome(null));
+        // Было Main.isPalindrome, стало WordFilter.isPalindrome
+        assertTrue(WordFilter.isPalindrome("level"));
+        assertTrue(WordFilter.isPalindrome("Level"));
+        assertTrue(WordFilter.isPalindrome("radar"));
+        assertFalse(WordFilter.isPalindrome("java"));
+        assertFalse(WordFilter.isPalindrome("two words"));
+        assertFalse(WordFilter.isPalindrome(""));
+        assertFalse(WordFilter.isPalindrome(null));
     }
 
     @Test
     void filterKeepsOnlyPalindromes() {
         List<String> in = List.of("level", "java", "radar", "hello");
-        assertEquals(List.of("level", "radar"), Main.filterPalindromes(in));
+        // Было Main.filterPalindromes, стало WordFilter.filterPalindromes
+        assertEquals(List.of("level", "radar"), WordFilter.filterPalindromes(in));
     }
 
     @Test
     void statsCountsLinesWordsChars() {
-        Main.Stats s = Main.stats(List.of("one two", "three"));
+        // Было Main.Stats и Main.stats, стало StatsCounter.Stats и StatsCounter.count
+        StatsCounter.Stats s = StatsCounter.count(List.of("one two", "three"));
         assertEquals(2, s.lines());
         assertEquals(3, s.words());
         assertEquals("one two".length() + "three".length(), s.chars());
@@ -42,7 +44,8 @@ class MainTest {
     void copyThrowsWhenSourceMissing(@TempDir Path dir) {
         Path missing = dir.resolve("nope.txt");
         Path dst = dir.resolve("out.txt");
-        assertThrows(IOException.class, () -> Main.copy(missing, dst));
+        // Было Main.copy, стало FileCopyUtil.copy
+        assertThrows(IOException.class, () -> FileCopyUtil.copy(missing, dst));
     }
 
     @Test
@@ -50,11 +53,13 @@ class MainTest {
         Path src = dir.resolve("a.txt");
         Files.writeString(src, "level");
         Path dst = dir.resolve("b.txt");
-        Main.copy(src, dst);
+        // Было Main.copy, стало FileCopyUtil.copy
+        FileCopyUtil.copy(src, dst);
         assertTrue(Files.exists(dst));
 
         Files.writeString(dir.resolve("c.md"), "skip");
-        List<Path> txt = Main.listTxtNonRecursive(dir);
+        // Было Main.listTxtNonRecursive, стало DirLister.listTxtNonRecursive
+        List<Path> txt = DirLister.listTxtNonRecursive(dir);
         assertTrue(txt.stream().anyMatch(p -> p.getFileName().toString().equals("a.txt")));
         assertTrue(txt.stream().noneMatch(p -> p.getFileName().toString().endsWith(".md")));
     }
