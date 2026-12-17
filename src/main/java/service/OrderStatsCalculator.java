@@ -10,33 +10,24 @@ public class OrderStatsCalculator {
 
     public Map<Integer, List<Order>> activeOrdersByTable(List<Order> orders) {
         return orders.stream()
-                     .filter(o -> !"выполнен".equalsIgnoreCase(o.getStatus()))
+                     .filter(o -> o.getStatus() != Order.Status.COMPLETED)
                      .collect(Collectors.groupingBy(Order::getTable));
     }
 
-    public Map<String, Double> revenueByWaiter(List<Order> orders) {
+    public Map<String, Long> revenueByWaiter(List<Order> orders) {
         return orders.stream()
                      .collect(Collectors.groupingBy(
-                             Order::getWaiter,
-                             Collectors.summingDouble(this::dishPrice)
+                             o -> o.getWaiter().getName(),
+                             // Суммируем в копейках (long)
+                             Collectors.summingLong(o -> o.getDish().getPriceKopecks())
                      ));
     }
 
     public double averageCompletionTime(List<Order> orders) {
         return orders.stream()
-                     .filter(o -> "выполнен".equalsIgnoreCase(o.getStatus()))
-                     .mapToDouble(o -> 15.0) // Заглушка, так как в Order нет времени завершения
+                     .filter(o -> o.getStatus() == Order.Status.COMPLETED)
+                     .mapToDouble(o -> 15.0)
                      .average()
                      .orElse(0);
-    }
-
-    private double dishPrice(Order order) {
-        return switch (order.getDish().toLowerCase()) {
-            case "паста" -> 500.0;
-            case "стейк" -> 1500.0;
-            case "салат" -> 300.0;
-            case "суп" -> 250.0;
-            default -> 200.0;
-        };
     }
 }

@@ -17,9 +17,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 public class Main {
+
     private static final Logger LOGGER = AppLogger.getLogger(Main.class);
 
-    public static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args) {
         FileParser parser = new FileParser();
         OrderStatsCalculator calc = new OrderStatsCalculator();
         WaiterService waiterService = new WaiterService();
@@ -35,7 +36,9 @@ public class Main {
 
         System.out.println("\n--- Активные заказы по столикам ---");
         Map<Integer, List<Order>> active = calc.activeOrdersByTable(orders);
-        active.forEach((table, list) -> System.out.println("Стол " + table + ": " + list));
+        active.forEach((table, list) ->
+                System.out.println("Стол " + table + ": " + list)
+        );
 
         System.out.println("\n--- Выручка по официантам ---");
         Map<String, Long> revenue = calc.revenueByWaiter(orders);
@@ -45,7 +48,10 @@ public class Main {
             System.out.printf("%s: %d.%02d руб.%n", waiter, rub, kop);
         });
 
-        System.out.printf("%n--- Среднее время выполнения ---%n%.2f мин.%n", calc.averageCompletionTime(orders));
+        System.out.printf(
+                "%n--- Среднее время выполнения ---%n%.2f мин.%n",
+                calc.averageCompletionTime(orders)
+        );
 
         System.out.println("\n--- Многопоточная симуляция ---");
         List<Order> threadOrders = Collections.synchronizedList(new ArrayList<>());
@@ -53,15 +59,29 @@ public class Main {
         int waitersCount = 5;
         int ordersPerWaiter = 100;
 
-        ExecutorService executor = Executors.newFixedThreadPool(waitersCount);
+        try (ExecutorService executor = Executors.newFixedThreadPool(waitersCount)) {
 
-        for (int i = 1; i <= waitersCount; i++) {
-            Waiter waiter = new Waiter("Официант " + i, i);
-            executor.execute(new WaiterWorker(waiter, waiterService, threadOrders, ordersPerWaiter));
+            for (int i = 1; i <= waitersCount; i++) {
+                Waiter waiter = new Waiter("Официант " + i, i);
+                executor.execute(new WaiterWorker(
+                        waiter,
+                        waiterService,
+                        threadOrders,
+                        ordersPerWaiter
+                ));
+            }
+
+            executor.shutdown();
+
+            boolean isFinished = executor.awaitTermination(10, TimeUnit.SECONDS);
+
+            if (!isFinished) {
+                System.out.println("ВНИМАНИЕ: Потоки не успели завершиться за 10 секунд!");
+                executor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            System.err.println("Главный поток был прерван: " + e.getMessage());
         }
-
-        executor.shutdown();
-        executor.awaitTermination(10, TimeUnit.SECONDS);
 
         int expectedTotal = waitersCount * ordersPerWaiter;
         int actualTotal = threadOrders.size();
